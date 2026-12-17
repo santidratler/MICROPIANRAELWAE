@@ -2,7 +2,8 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes"><meta name="theme-color" content="#0d1520">
 <title>ENZO RAIL 26 — Simulador de trenes</title>
 <style>
 *{box-sizing:border-box}
@@ -63,6 +64,41 @@ select{background:#1f2a3a;color:#fff;border:1px solid #3b4a60;border-radius:6px;
 .rbox h2{margin:0 0 6px}.stars{font-size:46px;color:#ffb703;letter-spacing:6px}
 .rbox table{margin:10px auto;font-size:14px;text-align:left}.rbox td{padding:2px 10px}
 .rbox .row{justify-content:center}
+#app canvas,#bmc{touch-action:none}
+.mwrap{touch-action:pan-y;-webkit-overflow-scrolling:touch}
+#touch{position:absolute;inset:0;pointer-events:none}
+#touch *{pointer-events:auto;touch-action:none;-webkit-tap-highlight-color:transparent}
+.tsl{position:absolute;bottom:14px;width:84px;display:flex;flex-direction:column;align-items:center;gap:6px;background:rgba(10,16,26,.55);border-radius:14px;padding:8px 6px}
+#tsThr{left:12px}#tsBrk{left:104px}
+.tsl .tl{font-size:11px;font-weight:800;letter-spacing:.5px}
+.tsl .tv{font-size:15px;font-weight:800}
+.ttrack{position:relative;width:58px;height:min(44vh,330px);background:#1b2636;border-radius:12px;overflow:hidden;border:2px solid #3b4a60}
+.tfill{position:absolute;left:0;right:0;bottom:0;height:0;background:#4cc9f0;opacity:.55}
+#tsBrk .tfill{background:#f77f00}
+.tknob{position:absolute;left:3px;right:3px;height:30px;bottom:0;background:#e9eef5;border-radius:8px;box-shadow:0 2px 6px #000;transform:translateY(50%)}
+#tsBrk .tknob{background:#ffd29a}
+.tnotch{position:absolute;left:0;right:0;height:1px;background:rgba(255,255,255,.25)}
+#tbtns{position:absolute;right:12px;bottom:14px;display:grid;grid-template-columns:auto auto;gap:10px;align-items:end}
+#touch button{background:rgba(25,36,52,.85);color:#fff;border:2px solid #3b4a60;border-radius:14px;font-size:14px;font-weight:800;padding:0;user-select:none;-webkit-user-select:none}
+#touch button:active,#touch button.on{background:#ffb703;color:#111;border-color:#ffb703}
+.trev{display:flex;flex-direction:column;gap:6px;align-items:stretch;background:rgba(10,16,26,.55);border-radius:14px;padding:6px}
+.trev button{width:96px;height:64px}
+#tbRevV{text-align:center;font-weight:800;font-size:14px;padding:2px 0}
+.tcol{display:flex;flex-direction:column;gap:10px}
+.tcol button{width:120px;height:86px;font-size:15px!important}
+#tbEmer{background:rgba(160,20,20,.9)!important;border-color:#ff6b6b!important}
+#ttop{position:absolute;right:12px;top:12px;display:flex;gap:8px}
+#ttop button{width:54px;height:48px;font-size:20px!important}
+#bmZoom{display:none;position:absolute;right:16px;bottom:70px;flex-direction:column;gap:10px}
+#bmZoom button{width:60px;height:60px;font-size:30px}
+body.touchmode #keys{display:none}
+body.touchmode #camlbl{top:68px;font-size:12px;padding:6px 10px}
+body.touchmode #mini{width:150px;height:150px;bottom:auto;top:108px;right:12px}
+body.touchmode #hudL{width:210px;padding:8px 10px}
+body.touchmode .spd b{font-size:36px}
+body.touchmode #bmZoom{display:flex}
+body.touchmode .bmui button{padding:12px 16px!important;font-size:16px!important}
+@media (max-height:560px){body.touchmode .bar{margin:1px 0}body.touchmode #hudL .bar:nth-of-type(n+5){display:none}.tcol button{height:66px}.trev button{height:50px}}
 #pausa{position:absolute;left:50%;top:30%;transform:translateX(-50%);font-size:40px;font-weight:900}
 </style>
 </head>
@@ -105,10 +141,15 @@ select{background:#1f2a3a;color:#fff;border:1px solid #3b4a60;border-radius:6px;
         <b>Mouse</b>: arrastrar para mirar / girar la cámara, ruedita para zoom<br>
         <b>En la cabina</b>: hacé clic en una palanca y arrastrá para arriba o abajo<br>
         <b>Vapor</b>: arrancá con el inversor al 75–100 %; ya en marcha bajalo a 25–40 % para gastar menos vapor y que no baje la presión.<br>
+        <b>Tablet / celular</b>: a la izquierda, deslizá el <b>regulador</b> y el <b>freno</b>; a la derecha, <b>ADELANTE/ATRÁS</b> (inversor), <b>silbato</b> y <b>emergencia</b>. Arriba: cámara, mapa, pausa, menú y pantalla completa. Un dedo para mirar, dos dedos (pellizco) para el zoom.<br>
         <b>Para parar</b>: frená antes del andén y dejá la punta del tren en el cartel <b>PARE</b>.
       </div>
     </div>
-    <div class="row" style="margin-top:18px">
+    <div class="row">
+      <label class="f">Controles<select id="optCtl"><option value="auto">Automático</option><option value="touch">Táctiles (tablet / celular)</option><option value="keys">Teclado y mouse</option></select></label>
+      <label class="f">Gráficos<select id="optGfx"><option value="auto">Automático</option><option value="alta">Alta calidad</option><option value="baja">Livianos (más rápido)</option></select></label>
+    </div>
+    <div class="row" style="margin-top:8px">
       <button class="btn" id="btnPlay">¡A jugar!</button>
       <button class="btn sec hidden" id="btnCont">Continuar</button>
     </div>
@@ -133,11 +174,21 @@ select{background:#1f2a3a;color:#fff;border:1px solid #3b4a60;border-radius:6px;
   <div id="toast"></div>
   <div id="pausa" class="hidden">PAUSA</div>
   <div id="tip"></div>
+  <div id="touch" class="hidden">
+    <div class="tsl" id="tsThr"><div class="tl" id="tsThrL">REGULADOR</div><div class="ttrack"><div class="tfill"></div><div class="tknob"></div></div><div class="tv">0%</div></div>
+    <div class="tsl" id="tsBrk"><div class="tl">FRENO</div><div class="ttrack"><div class="tfill"></div><div class="tknob"></div></div><div class="tv">0%</div></div>
+    <div id="tbtns">
+      <div class="trev"><button id="tbFwd">▲<br>ADELANTE</button><div id="tbRevV">Neutro</div><button id="tbBack">▼<br>ATRÁS</button></div>
+      <div class="tcol"><button id="tbHorn">📯<br>SILBATO</button><button id="tbEmer">🛑<br>EMERGENCIA</button></div>
+    </div>
+    <div id="ttop"><button id="tbCam" title="Cámara">🎥</button><button id="tbMap" title="Mapa">🗺️</button><button id="tbPause" title="Pausa">⏸</button><button id="tbMenu" title="Menú">☰</button><button id="tbFull" title="Pantalla completa">⛶</button></div>
+  </div>
 </div>
 
 <div id="bigmap" class="hidden"><canvas id="bmc"></canvas>
   <div class="bmui"><button class="btn sec" id="bmCenter" style="padding:8px 14px;font-size:14px">Centrar en el tren</button>
-  <button class="btn sec" id="bmClose" style="padding:8px 14px;font-size:14px">Cerrar (M)</button><span>Ruedita: zoom · Arrastrar: mover</span></div>
+  <button class="btn sec" id="bmClose" style="padding:8px 14px;font-size:14px">Cerrar (M)</button><span>Ruedita o pellizco: zoom · Arrastrar: mover</span></div>
+  <div id="bmZoom"><button class="btn sec" id="bmIn">+</button><button class="btn sec" id="bmOut">−</button></div>
 </div>
 
 <div id="results" class="hidden"><div class="rbox" id="rbox"></div></div>
@@ -911,17 +962,23 @@ const cv=renderer.domElement;const ray=new THREE.Raycaster();const ndc=new THREE
 let drag=null,lastHover=0;
 function pickLever(e){ndc.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(ndc,camera);const objs=[];for(const l of train.loco.levers)objs.push(...l.pick);
   const h=ray.intersectObjects(objs,false);return h.length?h[0].object.userData.lever:null;}
-cv.addEventListener('pointerdown',e=>{if(!playing)return;cv.setPointerCapture(e.pointerId);
+const ptrs=new Map();let pinch0=null;
+const pdist=()=>{const a=[...ptrs.values()];return Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)||1;};
+cv.addEventListener('pointerdown',e=>{if(!playing)return;cv.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(ptrs.size===2){if(drag&&drag.lever&&drag.lever.hold)ctl.whistle=false;drag=null;pinch0={d:pdist(),dist:cam.dist,fov:cam.fov};return;}
+  if(ptrs.size>2)return;
   if(cam.mode==='cab'){const l=pickLever(e);if(l){drag={lever:l,y:e.clientY,v0:l.get()};if(l.hold)ctl.whistle=true;return;}}
   drag={look:true,x:e.clientX,y:e.clientY};});
 cv.addEventListener('pointermove',e=>{const tip=$('tip');
+  if(ptrs.has(e.pointerId))ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pinch0&&ptrs.size===2){const k=pinch0.d/pdist();if(cam.mode==='ext')cam.dist=clamp(pinch0.dist*k,8,400);else if(cam.mode==='cab')cam.fov=clamp(pinch0.fov*k,25,80);return;}
   if(drag&&drag.lever){if(!drag.lever.hold){drag.lever.set(drag.v0+(drag.y-e.clientY)*0.006);if(drag.lever.name!=='Freno')ctl.emerg=false;}tip.style.display='block';tip.textContent=drag.lever.fmt();tip.style.left=(e.clientX+16)+'px';tip.style.top=(e.clientY+12)+'px';return;}
   if(drag&&drag.look){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;
     if(cam.mode==='cab'){cam.yaw=clamp(cam.yaw-dx*0.004,-2.6,2.6);cam.pitch=clamp(cam.pitch-dy*0.004,-1.2,1.0);}
     else if(cam.mode==='ext'){cam.orbT-=dx*0.006;cam.orbP=clamp(cam.orbP+dy*0.005,-0.05,1.4);}return;}
-  if(playing&&cam.mode==='cab'&&performance.now()-lastHover>60){lastHover=performance.now();const l=pickLever(e);cv.style.cursor=l?'pointer':'default';
+  if(playing&&e.pointerType==='mouse'&&cam.mode==='cab'&&performance.now()-lastHover>60){lastHover=performance.now();const l=pickLever(e);cv.style.cursor=l?'pointer':'default';
     if(l){tip.style.display='block';tip.textContent=l.fmt()+(l.hold?'':' — arrastrá ↑↓');tip.style.left=(e.clientX+16)+'px';tip.style.top=(e.clientY+12)+'px';}else tip.style.display='none';}});
-const endDrag=()=>{if(drag&&drag.lever&&drag.lever.hold)ctl.whistle=false;drag=null;$('tip').style.display='none';};
+const endDrag=e=>{ptrs.delete(e.pointerId);if(ptrs.size<2)pinch0=null;if(drag&&drag.lever&&drag.lever.hold)ctl.whistle=false;drag=null;$('tip').style.display='none';};
 cv.addEventListener('pointerup',endDrag);cv.addEventListener('pointercancel',endDrag);
 cv.addEventListener('wheel',e=>{if(cam.mode==='ext')cam.dist=clamp(cam.dist*(e.deltaY>0?1.12:0.89),8,400);else if(cam.mode==='cab')cam.fov=clamp(cam.fov+(e.deltaY>0?4:-4),25,80);},{passive:true});
 
@@ -1061,9 +1118,15 @@ function drawBig(){const c=$('bmc');c.width=innerWidth;c.height=innerHeight;cons
   q.fillRect(W-220,H-24,200,3);q.fillText('Escala: 200 px = '+km,W-220,H-30);}
 {const c=$('bmc');c.addEventListener('wheel',e=>{const W=innerWidth,H=innerHeight;const wx=(e.clientX-W/2)/bm.scale+bm.cx,wz=(e.clientY-H/2)/bm.scale+bm.cz;
     bm.scale=clamp(bm.scale*(e.deltaY>0?0.85:1.18),0.05,6);bm.cx=wx-(e.clientX-W/2)/bm.scale;bm.cz=wz-(e.clientY-H/2)/bm.scale;drawBig();},{passive:true});
-  c.addEventListener('pointerdown',e=>{bm.drag={x:e.clientX,y:e.clientY};c.setPointerCapture(e.pointerId);c.style.cursor='grabbing';});
-  c.addEventListener('pointermove',e=>{if(!bm.drag)return;bm.cx-=(e.clientX-bm.drag.x)/bm.scale;bm.cz-=(e.clientY-bm.drag.y)/bm.scale;bm.drag={x:e.clientX,y:e.clientY};drawBig();});
-  c.addEventListener('pointerup',()=>{bm.drag=null;c.style.cursor='grab';});
+  const mp=new Map();let mp0=null;const md=()=>{const a=[...mp.values()];return Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)||1;};
+  c.addEventListener('pointerdown',e=>{mp.set(e.pointerId,{x:e.clientX,y:e.clientY});c.setPointerCapture(e.pointerId);
+    if(mp.size===2){bm.drag=null;mp0={d:md(),s:bm.scale};return;}bm.drag={x:e.clientX,y:e.clientY};c.style.cursor='grabbing';});
+  c.addEventListener('pointermove',e=>{if(mp.has(e.pointerId))mp.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(mp0&&mp.size===2){bm.scale=clamp(mp0.s*md()/mp0.d,0.05,6);drawBig();return;}
+    if(!bm.drag)return;bm.cx-=(e.clientX-bm.drag.x)/bm.scale;bm.cz-=(e.clientY-bm.drag.y)/bm.scale;bm.drag={x:e.clientX,y:e.clientY};drawBig();});
+  const mup=e=>{mp.delete(e.pointerId);if(mp.size<2)mp0=null;bm.drag=null;c.style.cursor='grab';};
+  c.addEventListener('pointerup',mup);c.addEventListener('pointercancel',mup);
+  $('bmIn').onclick=()=>{bm.scale=clamp(bm.scale*1.4,0.05,6);drawBig();};$('bmOut').onclick=()=>{bm.scale=clamp(bm.scale/1.4,0.05,6);drawBig();};
   $('bmCenter').onclick=()=>{const L=train.loco.group.position;bm.cx=L.x;bm.cz=L.z;bm.scale=Math.max(bm.scale,0.5);drawBig();};$('bmClose').onclick=toggleMap;}
 function drawMini(){const c=$('mini'),q=c.getContext('2d');const W=220,s=0.055;const L=train.loco.group.position;
   const tx=x=>(x-L.x)*s+W/2,ty=z=>(z-L.z)*s+W/2;
@@ -1078,7 +1141,7 @@ function drawMini(){const c=$('mini'),q=c.getContext('2d');const W=220,s=0.055;c
 // =====================================================================
 //  HUD
 // =====================================================================
-function updateHUD(){const def=train.def,diesel=def.kind==='diesel';const kmh=Math.abs(train.v)*3.6;
+function updateHUD(){const def=train.def,diesel=def.kind==='diesel';const kmh=Math.abs(train.v)*3.6;if(touchOn)syncTouch();
   $('hName').textContent=def.name;$('hSpd').textContent=Math.round(kmh);
   const lim=limitAt(train.sFront);const nol=mission&&mission.def.nolimits;$('hLim').textContent=nol?'—':lim;$('hLim').classList.toggle('over',!nol&&kmh>lim+5);
   const ahead=limitAt(train.sFront+(train.v>=0?600:-600));$('hLimTxt').innerHTML=nol?'Sin límites (récord)':(ahead<lim?'Más adelante: <b>'+ahead+'</b>':'Límite de vía');
@@ -1119,12 +1182,51 @@ $('btnPlay').onclick=()=>{initAudio();
   else{const n=$('fCars').value==='none'?0:+$('fN').value;launch({free:true,loco:selLoco,cars:$('fCars').value,n,start:+$('fStation').value,time:$('fTime').value});}};
 $('btnCont').onclick=()=>{initAudio();$('menu').classList.add('hidden');$('hud').classList.remove('hidden');playing=true;setCam(prevCam);};
 let prevCam='ext';function showMenu(canContinue){playing=false;if(train.loco){prevCam=cam.mode;if(cam.mode!=='ext')setCam('ext');}setWhistle(false);ctl.whistle=false;$('menu').classList.remove('hidden');$('hud').classList.add('hidden');$('btnCont').classList.toggle('hidden',!canContinue);buildMenu();}
-function launch(def){buildConsist(def.loco,def.cars,def.n,def.start);setTime(def.time||'dia');
+function launch(def){applyOptions();if(touchOn)goFull();buildConsist(def.loco,def.cars,def.n,def.start);setTime(def.time||'dia');
   mission=def.free?null:null;if(!def.free)startMission(def);
   $('menu').classList.add('hidden');$('hud').classList.remove('hidden');$('results').classList.add('hidden');playing=true;paused=false;$('pausa').classList.add('hidden');
   setCam('ext');cam.orbT=Math.PI*0.8;cam.orbP=0.2;cam.dist=40;
   toast(def.free?'¡Buen viaje! Pulsá C para la cabina':def.t);
-  setTimeout(()=>{if(playing&&toastT<1&&train.v===0&&ctl.brake>0)toast('Soltá el freno (D), poné el inversor (R) y acelerá (W)');},3200);}
+  setTimeout(()=>{if(playing&&toastT<1&&train.v===0&&ctl.brake>0)toast(touchOn?'Bajá el FRENO, tocá ADELANTE y subí el REGULADOR':'Soltá el freno (D), poné el inversor (R) y acelerá (W)');},3200);}
+
+// =====================================================================
+//  CONTROLES TÁCTILES (tablet / celular Android)
+// =====================================================================
+const isTouchDev=(window.matchMedia&&matchMedia('(pointer: coarse)').matches)||('ontouchstart' in window)||navigator.maxTouchPoints>0;
+let touchOn=false,gfxLow=false;
+try{const o=JSON.parse(localStorage.getItem('enzoRailOpts')||'{}');if(o.ctl)$('optCtl').value=o.ctl;if(o.gfx)$('optGfx').value=o.gfx;}catch(e){}
+function applyOptions(){const c=$('optCtl').value,g=$('optGfx').value;
+  try{localStorage.setItem('enzoRailOpts',JSON.stringify({ctl:c,gfx:g}));}catch(e){}
+  touchOn=c==='touch'||(c==='auto'&&isTouchDev);document.body.classList.toggle('touchmode',touchOn);$('touch').classList.toggle('hidden',!touchOn);
+  const low=g==='baja'||(g==='auto'&&isTouchDev);if(low!==gfxLow){gfxLow=low;renderer.setPixelRatio(low?1:Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);sun.castShadow=!low;}
+  const steamTxt=train.def&&train.def.kind==='diesel'?'ACELERADOR':'REGULADOR';$('tsThrL').textContent=steamTxt;
+  const tr=$('tsThr').querySelector('.ttrack');tr.querySelectorAll('.tnotch').forEach(n=>n.remove());
+  if(train.def&&train.def.kind==='diesel')for(let i=1;i<8;i++){const n=document.createElement('div');n.className='tnotch';n.style.bottom=(i/8*100)+'%';tr.appendChild(n);}}
+function goFull(){const d=document.documentElement;try{if(!document.fullscreenElement&&d.requestFullscreen)d.requestFullscreen({navigationUI:'hide'}).then(()=>{try{screen.orientation.lock('landscape').catch(()=>{});}catch(e){}}).catch(()=>{});}catch(e){}}
+function tSlider(id,get,set,fmt){const el=$(id),tr=el.querySelector('.ttrack'),fill=el.querySelector('.tfill'),knob=el.querySelector('.tknob'),val=el.querySelector('.tv');let on=null;
+  const upd=e=>{const r=tr.getBoundingClientRect();set(clamp(1-(e.clientY-r.top)/r.height,0,1));sync();};
+  const sync=()=>{const v=clamp(get(),0,1);fill.style.height=(v*100)+'%';knob.style.transform='none';knob.style.bottom=`calc(${v} * (100% - 30px))`;val.textContent=fmt();};
+  tr.addEventListener('pointerdown',e=>{on=e.pointerId;tr.setPointerCapture(e.pointerId);upd(e);e.preventDefault();});
+  tr.addEventListener('pointermove',e=>{if(on===e.pointerId)upd(e);});
+  const end=e=>{if(on===e.pointerId)on=null;};tr.addEventListener('pointerup',end);tr.addEventListener('pointercancel',end);
+  return sync;}
+const syncThr=tSlider('tsThr',()=>train.def.kind==='diesel'?ctl.notch/8:ctl.thr,v=>{if(train.def.kind==='diesel')ctl.notch=Math.round(v*8);else ctl.thr=v;if(v>0.02)ctl.emerg=false;},
+  ()=>train.def.kind==='diesel'?'P'+ctl.notch:Math.round(ctl.thr*100)+'%');
+const syncBrk=tSlider('tsBrk',()=>ctl.brake,v=>{if(v<ctl.brake)ctl.emerg=false;ctl.brake=v;},()=>ctl.emerg?'EMERG':Math.round(ctl.brake*100)+'%');
+function revStep(d){const diesel=train.def.kind==='diesel';ctl.rev=diesel?clamp(Math.round(ctl.rev)+d,-1,1):Math.round(clamp(ctl.rev+d*0.25,-1,1)*4)/4;syncTouch();}
+function syncTouch(){syncThr();syncBrk();$('tbRevV').textContent=revTxt();$('tbFwd').classList.toggle('on',ctl.rev>0.01);$('tbBack').classList.toggle('on',ctl.rev<-0.01);$('tbHorn').classList.toggle('on',ctl.whistle);}
+function tap(id,fn){$(id).addEventListener('pointerdown',e=>{e.preventDefault();initAudio();fn();});}
+tap('tbFwd',()=>revStep(1));tap('tbBack',()=>revStep(-1));
+tap('tbEmer',()=>{ctl.emerg=true;ctl.brake=1;ctl.thr=0;ctl.notch=0;if(mission)mission.emerg=true;toast('¡Freno de emergencia!');syncTouch();});
+{const h=$('tbHorn');h.addEventListener('pointerdown',e=>{e.preventDefault();initAudio();h.setPointerCapture(e.pointerId);ctl.whistle=true;syncTouch();});
+ const off=()=>{ctl.whistle=false;syncTouch();};h.addEventListener('pointerup',off);h.addEventListener('pointercancel',off);h.addEventListener('lostpointercapture',off);}
+tap('tbCam',()=>setCam(cam.mode==='ext'?'cab':cam.mode==='cab'?'side':'ext'));
+tap('tbMap',()=>toggleMap());
+tap('tbPause',()=>{paused=!paused;$('pausa').classList.toggle('hidden',!paused);$('tbPause').textContent=paused?'▶':'⏸';});
+tap('tbMenu',()=>showMenu(true));
+tap('tbFull',()=>{if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});else goFull();});
+document.addEventListener('contextmenu',e=>{if(touchOn)e.preventDefault();});
+$('btnCont').addEventListener('click',()=>{applyOptions();if(touchOn)goFull();});
 
 // =====================================================================
 //  BUCLE PRINCIPAL
@@ -1168,7 +1270,7 @@ function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),0
 // arranque
 buildConsist('hudson','pax',4,0);setTime('dia');
 window.__game={train,ctl,cam,setCam,frame,launch,MISSIONS,STATIONS,trackAt,TRACK_LEN,setTime,toggleMap,drawBig,bm,get mission(){return mission;}};
-$('loading').classList.add('hidden');showMenu(false);
+applyOptions();$('loading').classList.add('hidden');showMenu(false);
 if(!window.__noLoop)loop();
 </script>
 </body>
